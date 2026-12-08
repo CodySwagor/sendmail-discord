@@ -38,7 +38,7 @@ if command -v alternatives >/dev/null; then          # Fedora / RHEL
   alternatives --set mta "$BIN"
 elif [ ! -e /usr/sbin/sendmail ]; then
   ln -s "$BIN" /usr/sbin/sendmail
-elif [ "$(readlink -f /usr/sbin/sendmail)" != "$BIN" ]; then
+elif [ "$(readlink -f /usr/sbin/sendmail)" != "$(realpath -m "$BIN")" ]; then
   echo "install.sh: /usr/sbin/sendmail belongs to another MTA; remove it or link it to $BIN yourself" >&2
 fi
 

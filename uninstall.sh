@@ -15,7 +15,7 @@ systemctl daemon-reload
 
 if command -v alternatives >/dev/null; then
   alternatives --remove mta "$BIN" 2>/dev/null || true
-elif [ "$(readlink -f /usr/sbin/sendmail 2>/dev/null)" = "$BIN" ]; then
+elif [ "$(readlink -f /usr/sbin/sendmail 2>/dev/null)" = "$(realpath -m "$BIN")" ]; then
   rm -f /usr/sbin/sendmail
 fi
 
