@@ -8,6 +8,8 @@ cd "$(dirname "$0")"
 BIN=/usr/sbin/sendmail.discord
 SPOOL=/var/spool/sendmail-discord
 CONF=/etc/sendmail-discord.conf
+# SELinux file contexts must name the real path (Fedora 42+ merged /usr/sbin into /usr/bin)
+FC_BIN="$(realpath -m "$(dirname "$BIN")")/sendmail\.discord"
 UNITS=(sendmail-discord-flush.service sendmail-discord-flush.path sendmail-discord-flush.timer)
 
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))' || { echo "install.sh: needs python 3.8+" >&2; exit 1; }
@@ -21,8 +23,8 @@ for u in "${UNITS[@]}"; do install -m 0644 "systemd/$u" /etc/systemd/system/; do
 
 # SELinux: callers that run sendmail move into the system mail domain, which may write the mail queue.
 if command -v selinuxenabled >/dev/null && selinuxenabled; then
-  semanage fcontext -a -t sendmail_exec_t '/usr/sbin/sendmail\.discord' 2>/dev/null \
-    || semanage fcontext -m -t sendmail_exec_t '/usr/sbin/sendmail\.discord'
+  semanage fcontext -a -t sendmail_exec_t "$FC_BIN" 2>/dev/null \
+    || semanage fcontext -m -t sendmail_exec_t "$FC_BIN"
   semanage fcontext -a -t mqueue_spool_t "$SPOOL(/.*)?" 2>/dev/null \
     || semanage fcontext -m -t mqueue_spool_t "$SPOOL(/.*)?"
   restorecon -R "$BIN" "$SPOOL" /etc/systemd/system/sendmail-discord-flush.*

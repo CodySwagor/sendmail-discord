@@ -6,6 +6,8 @@ set -euo pipefail
 BIN=/usr/sbin/sendmail.discord
 SPOOL=/var/spool/sendmail-discord
 CONF=/etc/sendmail-discord.conf
+# SELinux file contexts must name the real path (Fedora 42+ merged /usr/sbin into /usr/bin)
+FC_BIN="$(realpath -m "$(dirname "$BIN")")/sendmail\.discord"
 
 systemctl disable --now sendmail-discord-flush.path sendmail-discord-flush.timer 2>/dev/null || true
 rm -f /etc/systemd/system/sendmail-discord-flush.{service,path,timer}
@@ -18,7 +20,7 @@ elif [ "$(readlink -f /usr/sbin/sendmail 2>/dev/null)" = "$BIN" ]; then
 fi
 
 if command -v selinuxenabled >/dev/null && selinuxenabled; then
-  semanage fcontext -d '/usr/sbin/sendmail\.discord' 2>/dev/null || true
+  semanage fcontext -d "$FC_BIN" 2>/dev/null || true
   semanage fcontext -d "$SPOOL(/.*)?" 2>/dev/null || true
 fi
 rm -f "$BIN"
