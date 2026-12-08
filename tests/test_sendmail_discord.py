@@ -96,10 +96,13 @@ class Payload(unittest.TestCase):
 class FakeDiscord(BaseHTTPRequestHandler):
     responses = []   # list of (status, body) consumed in order
     received = []
+    on_post = None   # optional callable run on each request (e.g. to queue more mail mid-flush)
 
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
         FakeDiscord.received.append((self.headers["Content-Type"], body))
+        if FakeDiscord.on_post:
+            FakeDiscord.on_post()
         status, payload = FakeDiscord.responses.pop(0) if FakeDiscord.responses else (204, b"")
         self.send_response(status)
         self.send_header("Content-Length", str(len(payload)))
@@ -122,7 +125,7 @@ class Flush(unittest.TestCase):
         cls.server.shutdown()
 
     def setUp(self):
-        FakeDiscord.responses, FakeDiscord.received = [], []
+        FakeDiscord.responses, FakeDiscord.received, FakeDiscord.on_post = [], [], None
         self.spool = make_spool()
         self.cfg = {"spool": self.spool, "webhook_url": self.url, "username": "tycho"}
         self.log = []
@@ -143,6 +146,19 @@ class Flush(unittest.TestCase):
         self.assertEqual(self.queued(), [])
         titles = [json.loads(b)["embeds"][0]["title"] for _, b in FakeDiscord.received]
         self.assertEqual(titles, ["a", "b"])   # delivered oldest first
+
+    def test_mail_queued_during_flush_is_delivered_in_same_run(self):
+        sd.queue_message(b"Subject: first\n\n1\n", self.spool)
+        late = []
+
+        def queue_late():
+            if not late:
+                late.append(sd.queue_message(b"Subject: late\n\n2\n", self.spool))
+        FakeDiscord.on_post = queue_late
+        rc, _ = self.run_flush()
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.queued(), [])
+        self.assertEqual(len(FakeDiscord.received), 2)
 
     def test_rate_limit_is_honoured(self):
         sd.queue_message(b"Subject: a\n\n1\n", self.spool)

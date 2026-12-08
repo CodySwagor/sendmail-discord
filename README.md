@@ -11,7 +11,7 @@ without a mail setup, those warnings go nowhere. sendmail-discord takes the plac
 - No mail server, no port 25, nothing listening.
 - One Python file, standard library only (Python 3.8+).
 - Queued delivery: mail is spooled locally first, so nothing is lost when Discord or the
-  network is down. Delivery retries every 5 minutes and honours Discord's rate limits.
+  network is down. Delivery retries every minute and honours Discord's rate limits.
 - Works with SELinux enforcing: callers only write to the queue and never need network access.
 
 ## How it works
@@ -20,7 +20,7 @@ without a mail setup, those warnings go nowhere. sendmail-discord takes the plac
 cron / smartd / mdadm / mailx ──► /usr/sbin/sendmail ──► /var/spool/sendmail-discord/new/
                                   (sendmail.discord)              │
                                                                   ▼
-                       sendmail-discord-flush.path (on change) + .timer (every 5 min retry)
+                       sendmail-discord-flush.path (on change) + .timer (retry every minute)
                                                                   │
                                                                   ▼
                                      sendmail.discord --flush ──► Discord webhook (one embed per mail)

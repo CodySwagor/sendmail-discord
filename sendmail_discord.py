@@ -253,28 +253,33 @@ def flush(cfg, sleep=time.sleep, log=lambda m: print(m, file=sys.stderr)):
     if fcntl is not None:
         lock = open(os.path.join(spool, ".flush.lock"), "w")
         fcntl.flock(lock, fcntl.LOCK_EX)
+    new = os.path.join(spool, "new")
     try:
-        new = os.path.join(spool, "new")
-        for name in sorted(n for n in os.listdir(new) if n.endswith(".eml")):
-            path = os.path.join(new, name)
-            try:
-                with open(path, "rb") as f:
-                    raw = f.read()
-            except FileNotFoundError:
-                continue
-            payload, attachment = build_payload(raw, cfg["username"])
-            try:
-                post(url, payload, attachment, sleep=sleep)
-            except Permanent as e:
-                log(f"{name}: rejected, moved to failed/: {e}")
-                os.rename(path, os.path.join(spool, "failed", name))
-                continue
-            except OSError as e:
-                log(f"{name}: temporary failure, will retry: {e}")
-                return EX_TEMPFAIL
-            os.unlink(path)
-            log(f"{name}: delivered")
-        return EX_OK
+        # Keep re-listing until the queue is empty: systemd ignores path triggers that fire
+        # while this service is already running, so mail queued mid-flush is picked up here.
+        while True:
+            batch = sorted(n for n in os.listdir(new) if n.endswith(".eml"))
+            if not batch:
+                return EX_OK
+            for name in batch:
+                path = os.path.join(new, name)
+                try:
+                    with open(path, "rb") as f:
+                        raw = f.read()
+                except FileNotFoundError:
+                    continue
+                payload, attachment = build_payload(raw, cfg["username"])
+                try:
+                    post(url, payload, attachment, sleep=sleep)
+                except Permanent as e:
+                    log(f"{name}: rejected, moved to failed/: {e}")
+                    os.rename(path, os.path.join(spool, "failed", name))
+                    continue
+                except OSError as e:
+                    log(f"{name}: temporary failure, will retry: {e}")
+                    return EX_TEMPFAIL
+                os.unlink(path)
+                log(f"{name}: delivered")
     finally:
         if lock is not None:
             lock.close()

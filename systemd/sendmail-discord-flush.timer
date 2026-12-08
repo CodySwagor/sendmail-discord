@@ -3,7 +3,7 @@ Description=Retry delivery of queued local mail to Discord
 
 [Timer]
 OnBootSec=1min
-OnUnitInactiveSec=5min
+OnUnitInactiveSec=1min
 
 [Install]
 WantedBy=timers.target
