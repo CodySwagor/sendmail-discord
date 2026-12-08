@@ -1,0 +1,26 @@
+[Unit]
+Description=Deliver queued local mail to Discord (sendmail-discord)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Run through the interpreter so the service does not enter the SELinux mail domain of the
+# sendmail_exec_t-labelled script (that domain may not reach HTTPS).
+ExecStart=/usr/bin/python3 -I /usr/sbin/sendmail.discord --flush
+# Messages queued by other users are 0600 in a sticky directory: reading and removing them
+# needs these two capabilities and nothing else.
+CapabilityBoundingSet=CAP_DAC_OVERRIDE CAP_FOWNER
+ProtectSystem=strict
+ReadWritePaths=/var/spool/sendmail-discord
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native

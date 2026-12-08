@@ -1,0 +1,12 @@
+# /etc/sendmail-discord.conf (mode 0600, root). Read only by the flush service.
+
+[discord]
+# The webhook URL, or a file that contains it. Treat either as a secret.
+webhook_url =
+# webhook_url_file = /etc/stack/discord-webhook
+
+# Name shown on messages. Defaults to the short hostname.
+# username = tycho
+
+[spool]
+# dir = /var/spool/sendmail-discord

@@ -1,0 +1,9 @@
+[Unit]
+Description=Deliver local mail to Discord as soon as it is queued
+
+[Path]
+PathChanged=/var/spool/sendmail-discord/new
+Unit=sendmail-discord-flush.service
+
+[Install]
+WantedBy=paths.target
